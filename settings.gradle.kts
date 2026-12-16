@@ -1,3 +1,3 @@
 rootProject.name = "BedrockExtractor"
 
-include("api", "extractor")
+include("api", "extractor", "verification")

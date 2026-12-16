@@ -36,6 +36,7 @@ subprojects {
             systemProperty("live", live.toString())
             System.getProperty("bds.dir")?.let { systemProperty("bds.dir", it) }
             System.getProperty("live.record")?.let { systemProperty("live.record", it) }
+            System.getProperty("verify.output")?.let { systemProperty("verify.output", it) }
         }
     }
 }

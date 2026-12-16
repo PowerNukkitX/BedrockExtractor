@@ -1,5 +1,6 @@
 package org.powernukkitx.bedrockextractor.api.output;
 
+import com.google.gson.FormattingStyle;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -7,7 +8,7 @@ import com.google.gson.JsonElement;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Pretty output uses a 2 space indent and ends with a newline, compact output has no whitespace at all.
+ * Pretty output defaults to a 2 space indent and ends with a newline. Compact output adds no whitespace.
  *
  * @author xRookieFight
  * @since 16/12/26
@@ -20,7 +21,16 @@ public final class JsonWriter {
     }
 
     public static byte[] write(JsonElement json, boolean pretty) {
-        String text = pretty ? PRETTY.toJson(json) + "\n" : COMPACT.toJson(json);
-        return text.getBytes(StandardCharsets.UTF_8);
+        return pretty ? writeIndented(json, 2) : COMPACT.toJson(json).getBytes(StandardCharsets.UTF_8);
+    }
+
+    public static byte[] writeIndented(JsonElement json, int indent) {
+        if (indent < 1) {
+            throw new IllegalArgumentException("Indent must be positive");
+        }
+        Gson gson = indent == 2 ? PRETTY : PRETTY.newBuilder()
+                .setFormattingStyle(FormattingStyle.PRETTY.withIndent(" ".repeat(indent)))
+                .create();
+        return (gson.toJson(json) + "\n").getBytes(StandardCharsets.UTF_8);
     }
 }

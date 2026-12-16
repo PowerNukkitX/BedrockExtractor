@@ -1,7 +1,13 @@
 [versions]
 nbt = "3.1.0.Final"
 gson = "2.15.0"
+protocol = "94107b5640"
+nethernet = "2.0.0.CR6-SNAPSHOT"
+libdatachannel = "0.24.6.0-SNAPSHOT"
 
 [libraries]
+bedrock-connection = { module = "com.github.CloudburstMC.Protocol:bedrock-connection", version.ref = "protocol" }
+netty-transport-nethernet = { module = "org.cloudburstmc.netty:netty-transport-nethernet", version.ref = "nethernet" }
+libdatachannel-arch-detect = { module = "dev.opencollab:libdatachannel-java-arch-detect", version.ref = "libdatachannel" }
 nbt = { module = "org.cloudburstmc:nbt", version.ref = "nbt" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

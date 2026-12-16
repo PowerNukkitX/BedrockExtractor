@@ -6,6 +6,13 @@ allprojects {
 subprojects {
     repositories {
         mavenCentral()
+        maven("https://repo.opencollab.dev/maven-releases/")
+        maven("https://repo.opencollab.dev/maven-snapshots/")
+        maven("https://jitpack.io") {
+            content {
+                includeGroupByRegex("com\\.github\\.CloudburstMC.*")
+            }
+        }
     }
 
     pluginManager.withPlugin("java") {
@@ -20,7 +27,15 @@ subprojects {
         }
 
         tasks.withType<Test>().configureEach {
-            useJUnitPlatform()
+            val live = System.getProperty("live") == "true"
+            useJUnitPlatform {
+                if (!live) {
+                    excludeTags("live")
+                }
+            }
+            systemProperty("live", live.toString())
+            System.getProperty("bds.dir")?.let { systemProperty("bds.dir", it) }
+            System.getProperty("live.record")?.let { systemProperty("live.record", it) }
         }
     }
 }

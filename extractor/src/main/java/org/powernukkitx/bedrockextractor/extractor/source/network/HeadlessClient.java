@@ -99,10 +99,13 @@ public final class HeadlessClient {
         Integer protocol = probe.transport() == Transport.RAKNET ? probe.protocol() : netherProtocol(server, deadline);
         EventLoopGroup group = new NioEventLoopGroup(1);
         try {
-            for (BedrockCodec codec : ProtocolCodecs.SUPPORTED) {
-                if (protocol != null && protocol != codec.getProtocolVersion()) {
-                    continue;
-                }
+            List<BedrockCodec> codecs;
+            try {
+                codecs = protocol == null ? ProtocolCodecs.SUPPORTED : List.of(ProtocolCodecs.forVersion(protocol));
+            } catch (IllegalStateException e) {
+                codecs = List.of();
+            }
+            for (BedrockCodec codec : codecs) {
                 String address = server.getHostString() + ":" + server.getPort();
                 LoginChain login = LoginChain.offline(NAME, codec.getMinecraftVersion(), address);
                 Connection connection = new Connection(codec, login, probe.transport());

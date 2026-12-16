@@ -28,8 +28,23 @@ final class ProtocolCodecs {
     private ProtocolCodecs() {
     }
 
+    /**
+     * Returns the codec for a protocol. A newer protocol than any known codec gets the newest older codec
+     * relabeled with that protocol, so preview servers work as long as the registry packets keep their layout.
+     */
     static BedrockCodec forVersion(int version) {
-        return SUPPORTED.stream().filter(codec -> codec.getProtocolVersion() == version).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Unsupported Bedrock protocol " + version));
+        for (BedrockCodec codec : SUPPORTED) {
+            if (codec.getProtocolVersion() == version) {
+                return codec;
+            }
+            if (codec.getProtocolVersion() < version) {
+                return codec == SUPPORTED.getFirst() ? codec.toBuilder().protocolVersion(version).build() : unsupported(version);
+            }
+        }
+        return unsupported(version);
+    }
+
+    private static BedrockCodec unsupported(int version) {
+        throw new IllegalStateException("Unsupported Bedrock protocol " + version);
     }
 }

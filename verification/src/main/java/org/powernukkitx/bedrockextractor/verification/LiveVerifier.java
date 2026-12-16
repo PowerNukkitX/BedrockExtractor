@@ -55,6 +55,8 @@ public final class LiveVerifier {
         Map<String, String> properties = new LinkedHashMap<>();
         properties.put("online-mode", "false");
         properties.put("allow-list", "false");
+        // newer servers default to zstd, which the protocol library can't decompress
+        properties.put("compression-algorithm", "zlib");
         properties.put("server-port", Integer.toString(ports[0]));
         properties.put("server-portv6", Integer.toString(ports[1]));
         BdsProperties.apply(serverDir.resolve("server.properties"), properties);

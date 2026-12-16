@@ -60,6 +60,7 @@ class HeadlessClientIT {
             Map<String, String> overrides = new LinkedHashMap<>();
             overrides.put("online-mode", "false");
             overrides.put("allow-list", "false");
+            overrides.put("compression-algorithm", "zlib");
             overrides.put("server-port", Integer.toString(port));
             BdsProperties.apply(propertiesFile, overrides);
 

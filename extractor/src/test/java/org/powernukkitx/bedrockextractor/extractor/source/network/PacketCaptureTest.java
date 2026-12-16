@@ -32,6 +32,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -270,10 +272,34 @@ class PacketCaptureTest {
     void rejectsUnknownProtocolVersionInFixture() throws Exception {
         ByteArrayOutputStream raw = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(raw)) {
-            out.writeInt(999_999);
+            out.writeInt(1);
             out.writeInt(0);
         }
         assertThrows(IllegalStateException.class, () -> PacketCapture.fromFixture(raw.toByteArray()));
+    }
+
+    @Test
+    void decodesRealFixtureRewrittenToNewerProtocol() throws Exception {
+        byte[] raw;
+        try (InputStream in = PacketCaptureTest.class.getResourceAsStream("/network/capture.bin")) {
+            assertNotNull(in, "Missing /network/capture.bin test resource");
+            raw = in.readAllBytes();
+        }
+        ByteBuffer.wrap(raw, 0, Integer.BYTES).putInt(2272);
+
+        PacketCapture capture = PacketCapture.fromFixture(raw);
+        assertEquals(2272, capture.protocolVersion());
+        assertNotNull(capture.startGame());
+        assertNotNull(capture.itemRegistry());
+        assertFalse(capture.itemRegistry().getItems().isEmpty());
+        assertNotNull(capture.creativeContent());
+        assertNotNull(capture.craftingData());
+        assertNotNull(capture.biomeDefinitions());
+        assertNotNull(capture.entityIdentifiers());
+        assertNotNull(capture.trimData());
+        assertNotNull(capture.voxelShapes());
+        assertNotNull(capture.jigsawStructureData());
+        assertNotNull(capture.availableCommands());
     }
 
     private static void assertMissingAccessor(Executable call, String expectedClassName) {

@@ -1,0 +1,169 @@
+name: Release
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Server channel to extract
+        required: true
+        default: stable
+        type: choice
+        options:
+          - stable
+          - preview
+      version:
+        description: Optional BDS version to extract
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # scheduled runs cover both channels, a manual run only the chosen one
+        channel: ${{ fromJSON(inputs.channel && format('["{0}"]', inputs.channel) || '["stable","preview"]') }}
+    concurrency:
+      group: release-${{ matrix.channel }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve BDS version
+        id: resolve
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ matrix.channel }}
+        run: |
+          resolve_args="resolve --channel=${CHANNEL}"
+          if [ -n "${INPUT_VERSION}" ]; then
+            resolve_args="${resolve_args} --version=${INPUT_VERSION}"
+          fi
+          output="$(./gradlew -q :extractor:run --args="${resolve_args}")"
+          version="$(printf '%s\n' "${output}" | tr -d '\r' | sed -n 's/^version=//p' | head -n 1)"
+          tag="$(printf '%s\n' "${output}" | tr -d '\r' | sed -n 's/^tag=//p' | head -n 1)"
+          if [ -z "${version}" ] || [ -z "${tag}" ]; then
+            echo "Failed to resolve version or tag" >&2
+            printf '%s\n' "${output}" >&2
+            exit 1
+          fi
+          # previews get their own pre-release so they never take over the stable tag
+          if [ "${CHANNEL}" = "preview" ]; then
+            tag="${tag}-preview"
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+
+      - name: Check existing release
+        id: precheck
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BDS_VERSION: ${{ steps.resolve.outputs.version }}
+          RELEASE_TAG: ${{ steps.resolve.outputs.tag }}
+        run: ./.github/scripts/release-decision.sh "${BDS_VERSION}" "${RELEASE_TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Cache BDS workspace
+        if: steps.precheck.outputs.action != 'skip'
+        uses: actions/cache@v4
+        with:
+          path: .work
+          key: bds-work-${{ runner.os }}-${{ matrix.channel }}-${{ steps.resolve.outputs.version }}
+
+      - name: Extract game data
+        if: steps.precheck.outputs.action != 'skip'
+        env:
+          BDS_VERSION: ${{ steps.resolve.outputs.version }}
+          CHANNEL: ${{ matrix.channel }}
+        run: ./gradlew :extractor:run --args="extract --output=generated --work=.work --channel=${CHANNEL} --version=${BDS_VERSION}"
+
+      - name: Fetch previous release
+        id: previous
+        if: steps.precheck.outputs.action != 'skip'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.resolve.outputs.tag }}
+          CHANNEL: ${{ matrix.channel }}
+        run: |
+          # stable only diffs against stable, a preview diffs against whatever came last
+          prev_tag="$(gh release list --exclude-drafts --json tagName,createdAt,isPrerelease \
+            | jq -r --arg tag "${RELEASE_TAG}" --arg channel "${CHANNEL}" \
+              '[.[] | select(.tagName != $tag and ($channel == "preview" or (.isPrerelease | not)))] | sort_by(.createdAt) | reverse | .[0].tagName // ""')"
+          if [ -n "${prev_tag}" ]; then
+            tmpdir="$(mktemp -d)"
+            trap 'rm -rf "${tmpdir}"' EXIT
+            gh release download "${prev_tag}" --pattern "gamedata.zip" --dir "${tmpdir}"
+            mkdir -p previous
+            unzip -q "${tmpdir}/gamedata.zip" -d previous
+            echo "has_previous=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "has_previous=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Verify generated data
+        if: steps.precheck.outputs.action != 'skip'
+        env:
+          HAS_PREVIOUS: ${{ steps.previous.outputs.has_previous }}
+        run: |
+          verify_args="verify --output=generated --work=.work --live --allowlist=verification/history-allowlist.json"
+          if [ "${HAS_PREVIOUS}" = "true" ]; then
+            verify_args="${verify_args} --previous=previous"
+          fi
+          ./gradlew :verification:run --args="${verify_args}"
+
+      - name: Package gamedata archive
+        if: steps.precheck.outputs.action != 'skip'
+        run: |
+          rm -f gamedata.zip
+          (cd generated && zip -r ../gamedata.zip .)
+
+      - name: Decide publish action
+        id: decide
+        if: steps.precheck.outputs.action != 'skip'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BDS_VERSION: ${{ steps.resolve.outputs.version }}
+          RELEASE_TAG: ${{ steps.resolve.outputs.tag }}
+        run: ./.github/scripts/release-decision.sh "${BDS_VERSION}" "${RELEASE_TAG}" "generated/manifest.json" >> "${GITHUB_OUTPUT}"
+
+      - name: Publish release
+        if: steps.precheck.outputs.action != 'skip' && steps.decide.outputs.action != 'skip'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ steps.decide.outputs.action }}
+          BDS_VERSION: ${{ steps.resolve.outputs.version }}
+          RELEASE_TAG: ${{ steps.resolve.outputs.tag }}
+          CHANNEL: ${{ matrix.channel }}
+        run: |
+          shopt -s nullglob
+          release_flags=()
+          if [ "${CHANNEL}" = "preview" ]; then
+            release_flags+=(--prerelease --latest=false)
+          fi
+          assets=("gamedata.zip" "generated/manifest.json")
+          for file in generated/*; do
+            if [ -f "${file}" ] && [ "$(basename "${file}")" != "manifest.json" ]; then
+              assets+=("${file}")
+            fi
+          done
+          protocol="$(jq -r '.protocol' generated/manifest.json)"
+          if [ "${ACTION}" = "create" ]; then
+            notes="$(printf 'BDS version: %s\nProtocol: %s\n' "${BDS_VERSION}" "${protocol}")"
+            gh release create "${RELEASE_TAG}" --title "${RELEASE_TAG}" --notes "${notes}" "${release_flags[@]}" "${assets[@]}"
+          elif [ "${ACTION}" = "update" ]; then
+            notes="$(printf 'BDS version: %s (hotfix build)\nProtocol: %s\n' "${BDS_VERSION}" "${protocol}")"
+            gh release upload "${RELEASE_TAG}" --clobber "${assets[@]}"
+            gh release edit "${RELEASE_TAG}" --title "${RELEASE_TAG}" --notes "${notes}"
+          fi

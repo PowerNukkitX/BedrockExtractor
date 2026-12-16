@@ -1,0 +1,30 @@
+name: Bug report
+description: A generated file is wrong or the extractor fails
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: Release tag or dedicated server version
+      placeholder: 1.26.70
+    validations:
+      required: true
+  - type: input
+    id: file
+    attributes:
+      label: Affected file
+      placeholder: gamedata/block_palette.nbt
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: What you see and what you expected instead. Say how you checked it in game if you did.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Extractor output if it failed
+      render: text

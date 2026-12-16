@@ -16,6 +16,12 @@ Every release on the [releases page](https://github.com/PowerNukkitX/BedrockExtr
 
 `manifest.json` in each release lists every file with its SHA-256, the server build it came from and the protocol version.
 
+The same files are pushed to the GitHub Container Registry as a data only image, with everything under `/data`. Tags are the release tag, the full server build, `latest` for stable and `preview` for preview builds.
+
+```dockerfile
+COPY --from=ghcr.io/powernukkitx/bedrockextractor-data:latest /data/gamedata /app/gamedata
+```
+
 ## Running it yourself
 You need Java 25 and Linux (the dedicated server only ships for Linux and Windows, the extractor runs the Linux build).
 

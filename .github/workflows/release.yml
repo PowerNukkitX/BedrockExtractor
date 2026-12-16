@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   release:
@@ -167,3 +168,31 @@ jobs:
             gh release upload "${RELEASE_TAG}" --clobber "${assets[@]}"
             gh release edit "${RELEASE_TAG}" --title "${RELEASE_TAG}" --notes "${notes}"
           fi
+
+      - name: Publish data image
+        if: steps.precheck.outputs.action != 'skip' && steps.decide.outputs.action != 'skip'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          REPOSITORY: ${{ github.repository }}
+          BDS_VERSION: ${{ steps.resolve.outputs.version }}
+          RELEASE_TAG: ${{ steps.resolve.outputs.tag }}
+          CHANNEL: ${{ matrix.channel }}
+        run: |
+          # registry names have to be lowercase
+          image="ghcr.io/$(printf '%s' "${REPOSITORY}" | tr '[:upper:]' '[:lower:]')-data"
+          if [ "${CHANNEL}" = "preview" ]; then
+            channel_tag="preview"
+            bds_tag="${BDS_VERSION}-preview"
+          else
+            channel_tag="latest"
+            bds_tag="${BDS_VERSION}"
+          fi
+          printf '%s\n' "${GH_TOKEN}" | docker login ghcr.io -u "${ACTOR}" --password-stdin
+          docker build -f .github/docker/data.Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/${REPOSITORY}" \
+            --label "org.opencontainers.image.version=${BDS_VERSION}" \
+            --label "org.opencontainers.image.description=Bedrock Edition game data for ${BDS_VERSION}" \
+            -t "${image}:${RELEASE_TAG}" -t "${image}:${bds_tag}" -t "${image}:${channel_tag}" \
+            generated
+          docker push --all-tags "${image}"

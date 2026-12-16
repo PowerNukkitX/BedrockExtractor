@@ -105,9 +105,8 @@ jobs:
           if [ -n "${prev_tag}" ]; then
             tmpdir="$(mktemp -d)"
             trap 'rm -rf "${tmpdir}"' EXIT
-            gh release download "${prev_tag}" --pattern "gamedata.zip" --dir "${tmpdir}"
-            mkdir -p previous
-            unzip -q "${tmpdir}/gamedata.zip" -d previous
+            gh release download "${prev_tag}" --dir "${tmpdir}"
+            ./.github/scripts/release-assets.sh restore "${tmpdir}" previous
             echo "has_previous=true" >> "${GITHUB_OUTPUT}"
           else
             echo "has_previous=false" >> "${GITHUB_OUTPUT}"
@@ -124,11 +123,11 @@ jobs:
           fi
           ./gradlew :verification:run --args="${verify_args}"
 
-      - name: Package gamedata archive
+      - name: Stage release assets
         if: steps.precheck.outputs.action != 'skip'
         run: |
-          rm -f gamedata.zip
-          (cd generated && zip -r ../gamedata.zip .)
+          rm -rf assets
+          ./.github/scripts/release-assets.sh stage generated assets
 
       - name: Decide publish action
         id: decide
@@ -153,18 +152,19 @@ jobs:
           if [ "${CHANNEL}" = "preview" ]; then
             release_flags+=(--prerelease --latest=false)
           fi
-          assets=("gamedata.zip" "generated/manifest.json")
-          for file in generated/*; do
-            if [ -f "${file}" ] && [ "$(basename "${file}")" != "manifest.json" ]; then
-              assets+=("${file}")
-            fi
-          done
+          assets=(assets/*)
           protocol="$(jq -r '.protocol' generated/manifest.json)"
           if [ "${ACTION}" = "create" ]; then
             notes="$(printf 'BDS version: %s\nProtocol: %s\n' "${BDS_VERSION}" "${protocol}")"
             gh release create "${RELEASE_TAG}" --title "${RELEASE_TAG}" --notes "${notes}" "${release_flags[@]}" "${assets[@]}"
           elif [ "${ACTION}" = "update" ]; then
             notes="$(printf 'BDS version: %s (hotfix build)\nProtocol: %s\n' "${BDS_VERSION}" "${protocol}")"
+            # drop assets the new build no longer has so the release mirrors the manifest
+            for stale in $(gh release view "${RELEASE_TAG}" --json assets --jq '.assets[].name'); do
+              if [ ! -f "assets/${stale}" ]; then
+                gh release delete-asset "${RELEASE_TAG}" "${stale}" --yes
+              fi
+            done
             gh release upload "${RELEASE_TAG}" --clobber "${assets[@]}"
             gh release edit "${RELEASE_TAG}" --title "${RELEASE_TAG}" --notes "${notes}"
           fi

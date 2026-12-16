@@ -12,7 +12,7 @@
 BedrockExtractor downloads the official dedicated server, runs it, joins it with a headless client and reads everything a server software needs. Block palette, items, recipes, creative inventory, biomes, tags and more, written as plain JSON and NBT files.
 
 ## Getting the data
-Every release on the [releases page](https://github.com/PowerNukkitX/BedrockExtractor/releases) holds the files for one game version. Releases are made automatically when a new server build comes out. Preview builds are published as pre-releases.
+Every release on the [releases page](https://github.com/PowerNukkitX/BedrockExtractor/releases) holds the files for one game version, each as its own asset. Files from `gamedata/` keep their name, files from other folders get the folder as a prefix, like `mappings_biomes.json`. Releases are made automatically when a new server build comes out. Preview builds are published as pre-releases.
 
 `manifest.json` in each release lists every file with its SHA-256, the server build it came from and the protocol version.
 

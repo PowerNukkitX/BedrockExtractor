@@ -9,6 +9,10 @@ subprojects {
     }
 
     pluginManager.withPlugin("java") {
+        extensions.configure<JavaPluginExtension> {
+            toolchain.languageVersion = JavaLanguageVersion.of(25)
+        }
+
         dependencies {
             "testImplementation"(platform("org.junit:junit-bom:6.0.0"))
             "testImplementation"("org.junit.jupiter:junit-jupiter")

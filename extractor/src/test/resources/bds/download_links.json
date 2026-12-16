@@ -1,0 +1,26 @@
+{
+  "result": {
+    "links": [
+      {
+        "downloadType": "serverBedrockWindows",
+        "downloadUrl": "https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-1.26.71.1.zip"
+      },
+      {
+        "downloadType": "serverBedrockLinux",
+        "downloadUrl": "https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-1.26.71.1.zip"
+      },
+      {
+        "downloadType": "serverBedrockPreviewWindows",
+        "downloadUrl": "https://www.minecraft.net/bedrockdedicatedserver/bin-win-preview/bedrock-server-1.27.0.22.zip"
+      },
+      {
+        "downloadType": "serverBedrockPreviewLinux",
+        "downloadUrl": "https://www.minecraft.net/bedrockdedicatedserver/bin-linux-preview/bedrock-server-1.27.0.22.zip"
+      },
+      {
+        "downloadType": "serverJar",
+        "downloadUrl": "https://piston-data.mojang.com/v1/objects/61082a6d523bb729ae1e775a0c3c74bdee576c27/server.jar"
+      }
+    ]
+  }
+}

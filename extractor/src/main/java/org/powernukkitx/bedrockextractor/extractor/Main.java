@@ -4,7 +4,7 @@ package org.powernukkitx.bedrockextractor.extractor;
  * Entry point for the extractor
  *
  * @author xRookieFight
- * @since 1.0-SNAPSHOT
+ * @since 16/12/26
  */
 public class Main {
     static void main() {

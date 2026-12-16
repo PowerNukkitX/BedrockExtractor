@@ -1,0 +1,145 @@
+{
+  "block_properties": [
+    {
+      "name": "button_pressed_bit",
+      "type": "bool",
+      "values": [
+        {
+          "value": false
+        },
+        {
+          "value": true
+        }
+      ]
+    },
+    {
+      "name": "facing_direction",
+      "type": "int",
+      "values": [
+        {
+          "value": 0
+        },
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        }
+      ]
+    },
+    {
+      "name": "growth",
+      "type": "int",
+      "values": [
+        {
+          "value": 0
+        },
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 7
+        }
+      ]
+    },
+    {
+      "name": "torch_facing_direction",
+      "type": "string",
+      "values": [
+        {
+          "value": "unknown"
+        },
+        {
+          "value": "west"
+        },
+        {
+          "value": "east"
+        },
+        {
+          "value": "north"
+        },
+        {
+          "value": "south"
+        },
+        {
+          "value": "top"
+        }
+      ]
+    }
+  ],
+  "data_items": [
+    {
+      "name": "minecraft:acacia_button",
+      "properties": [
+        {
+          "name": "button_pressed_bit"
+        },
+        {
+          "name": "facing_direction"
+        }
+      ],
+      "raw_id": 395,
+      "serialization_id": "tile.acacia_button"
+    },
+    {
+      "name": "minecraft:air",
+      "properties": [],
+      "raw_id": 0,
+      "serialization_id": "tile.air"
+    },
+    {
+      "name": "minecraft:stone",
+      "properties": [],
+      "raw_id": 1,
+      "serialization_id": "tile.stone.stone"
+    },
+    {
+      "name": "minecraft:torch",
+      "properties": [
+        {
+          "name": "torch_facing_direction"
+        }
+      ],
+      "raw_id": 50,
+      "serialization_id": "tile.torch"
+    },
+    {
+      "name": "minecraft:wheat",
+      "properties": [
+        {
+          "name": "growth"
+        }
+      ],
+      "raw_id": 59,
+      "serialization_id": "tile.wheat"
+    }
+  ],
+  "minecraft_version": "1.26.71",
+  "module_type": "vanilla_data",
+  "name": "mojang-block",
+  "vanilla_data_type": "block"
+}

@@ -3,4 +3,6 @@ plugins {
 }
 
 dependencies {
+    api(libs.nbt)
+    api(libs.gson)
 }

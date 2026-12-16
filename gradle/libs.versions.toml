@@ -1,0 +1,7 @@
+[versions]
+nbt = "3.1.0.Final"
+gson = "2.15.0"
+
+[libraries]
+nbt = { module = "org.cloudburstmc:nbt", version.ref = "nbt" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

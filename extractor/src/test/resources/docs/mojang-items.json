@@ -1,0 +1,36 @@
+{
+  "data_items": [
+    {
+      "command_name": "minecraft:acacia_boat",
+      "name": "minecraft:acacia_boat",
+      "raw_id": 382,
+      "serialization_id": "item.acacia_boat",
+      "serialization_name": "minecraft:acacia_boat"
+    },
+    {
+      "command_name": "minecraft:diamond_sword",
+      "name": "minecraft:diamond_sword",
+      "raw_id": 318,
+      "serialization_id": "item.diamond_sword",
+      "serialization_name": "minecraft:diamond_sword"
+    },
+    {
+      "command_name": "minecraft:stick",
+      "name": "minecraft:stick",
+      "raw_id": 323,
+      "serialization_id": "item.stick",
+      "serialization_name": "minecraft:stick"
+    },
+    {
+      "command_name": "minecraft:stone",
+      "name": "minecraft:stone",
+      "raw_id": 1,
+      "serialization_id": "item.stone",
+      "serialization_name": "minecraft:stone"
+    }
+  ],
+  "minecraft_version": "1.26.71",
+  "module_type": "vanilla_data",
+  "name": "mojang-item",
+  "vanilla_data_type": "item"
+}

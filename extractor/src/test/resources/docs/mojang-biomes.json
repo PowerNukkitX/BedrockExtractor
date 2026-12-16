@@ -1,0 +1,24 @@
+{
+  "data_items": [
+    {
+      "id": 48,
+      "name": "minecraft:bamboo_jungle"
+    },
+    {
+      "id": 0,
+      "name": "minecraft:ocean"
+    },
+    {
+      "id": 193,
+      "name": "minecraft:pale_garden"
+    },
+    {
+      "id": 1,
+      "name": "minecraft:plains"
+    }
+  ],
+  "minecraft_version": "1.26.71",
+  "module_type": "vanilla_data",
+  "name": "mojang-biome",
+  "vanilla_data_type": "biome"
+}

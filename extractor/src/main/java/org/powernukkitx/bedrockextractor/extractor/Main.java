@@ -2,6 +2,7 @@ package org.powernukkitx.bedrockextractor.extractor;
 
 import org.powernukkitx.bedrockextractor.api.output.Manifest;
 import org.powernukkitx.bedrockextractor.extractor.bds.BdsRelease;
+import org.powernukkitx.bedrockextractor.extractor.protocol.ProtocolExtraction;
 
 import java.io.PrintStream;
 
@@ -23,15 +24,11 @@ public final class Main {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
-        ExtractorOptions options;
         try {
-            options = ExtractorOptions.parse(args);
-        } catch (IllegalArgumentException e) {
-            err.println(e.getMessage());
-            return 2;
-        }
-
-        try {
+            if (args != null && args.length > 0 && "protocol".equals(args[0])) {
+                return ProtocolExtraction.run(args, out, err);
+            }
+            ExtractorOptions options = ExtractorOptions.parse(args);
             return switch (options.command()) {
                 case "resolve" -> {
                     BdsRelease release = Extractor.resolveRelease(options.channel(), options.version());

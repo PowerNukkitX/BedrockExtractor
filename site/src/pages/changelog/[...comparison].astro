@@ -1,0 +1,44 @@
+---
+import Layout from '../../Layout.astro';
+import { base, versions } from '../../protocol';
+import { groups, compare } from '../../changelog';
+
+export function getStaticPaths() {
+  if (versions.length < 2) return [];
+  return [{ params: { comparison: undefined } }, ...groups.flatMap(group =>
+    group.comparisons.map(pair => ({ params: { comparison: pair.slug }, props: { pair } })))];
+}
+
+const { pair } = Astro.props;
+const changes = pair && compare(pair);
+const title = pair?.title ?? 'Changelog';
+---
+<Layout title={title} category="changelog">
+  {pair && <a class="crumb" href={base + 'changelog/'}>← Changelog</a>}
+  <h1>{title}</h1>
+  {!pair ? <>
+    <p>Compare definitions across releases and previews. Each protocol number uses its latest tag.</p>
+    {groups.map(group => <>
+      <h2>{group.name}</h2>
+      {group.comparisons.length ? <ul>{group.comparisons.map(item =>
+        <li><a href={base + 'changelog/' + item.slug + '/'}>{item.title}</a></li>)}</ul> : <p>No comparisons available.</p>}
+    </>)}
+  </> : <>
+    <div class="label">{pair.name} · {pair.name === 'Protocol'
+      ? pair.from.tag + ' → ' + pair.to.tag
+      : 'Protocol ' + pair.from.index.protocol + ' → ' + pair.to.index.protocol}</div>
+    {!changes.length && <p>No changes to protocol definitions.</p>}
+    {changes.map(({ category, rows }) => <>
+      <h2>{category[0].toUpperCase() + category.slice(1)} ({rows.length})</h2>
+      <table>
+        <thead><tr><th>Change</th><th>Definition</th></tr></thead>
+        <tbody>{rows.map(row => <tr>
+          <td>{row.status}</td>
+          <td>{row.slug ? <a href={base + row.slug + '/'}>{row.name}</a> : row.name}
+            {row.lines.length > 0 && <ul>{row.lines.map(line => <li>{line}</li>)}</ul>}
+          </td>
+        </tr>)}</tbody>
+      </table>
+    </>)}
+  </>}
+</Layout>

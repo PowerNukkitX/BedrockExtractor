@@ -29,6 +29,7 @@ final class ProtocolSchemas {
             "minLength", "maxLength", "minItems", "maxItems", "minProperties", "maxProperties", "pattern",
             "x-runtime-constraint-description");
     private final Map<String, JsonObject> files = new TreeMap<>();
+    final Map<String, String> filenames = new TreeMap<>();
     final Map<String, JsonObject> packets = new TreeMap<>();
     final Map<String, JsonObject> structs = new TreeMap<>();
     final Map<String, JsonObject> enums = new TreeMap<>();
@@ -42,7 +43,8 @@ final class ProtocolSchemas {
         protocol = first.get("x-protocol-version").getAsInt();
         Set<Integer> ids = new HashSet<>();
         Set<String> titles = new HashSet<>();
-        for (JsonObject schema : files.values()) {
+        for (var source : files.entrySet()) {
+            JsonObject schema = source.getValue();
             String name = schema.get("title").getAsString();
             if (!titles.add(name)) {
                 throw new IOException("Duplicate schema title " + name);
@@ -51,6 +53,7 @@ final class ProtocolSchemas {
                     || protocol != schema.get("x-protocol-version").getAsInt()) {
                 throw new IOException("Mixed schema versions at " + name);
             }
+            filenames.put(name, source.getKey());
             JsonObject doc = new JsonObject();
             doc.addProperty("name", name);
             JsonObject meta = schema.getAsJsonObject("$metaProperties");

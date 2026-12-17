@@ -75,50 +75,72 @@ class ProtocolExtractionTest {
         assertEquals(0, run(true, "2259"), stderr.toString());
         String expected = """
                 {
-                  "packets": [
+                  "name": "EventPacket",
+                  "id": 27,
+                  "notes": "An event",
+                  "payload": "EventPayload",
+                  "fields": [
                     {
-                      "name": "EventPacket",
-                      "id": 27,
-                      "notes": "An event",
-                      "payload": "EventPayload",
-                      "fields": [
-                        {
-                          "name": "Tick",
-                          "type": "uvarint64"
-                        },
-                        {
-                          "name": "Event",
-                          "type": "uint8",
-                          "enum": "EventType",
-                          "optional": true
-                        }
-                      ]
+                      "name": "Tick",
+                      "type": "uvarint64"
+                    },
+                    {
+                      "name": "Event",
+                      "type": "uint8",
+                      "enum": "EventType",
+                      "optional": true
                     }
                   ]
                 }
                 """;
-        Path packets = output.resolve("packets.json");
+        Path packets = output.resolve("packets/EventPacket.json");
         assertEquals(expected, Files.readString(packets));
         assertEquals("""
                 {
-                  "enums": [
+                  "name": "EventType",
+                  "type": "uint8",
+                  "values": [
                     {
-                      "name": "EventType",
-                      "type": "uint8",
-                      "values": [
-                        {
-                          "name": "START",
-                          "value": 1
-                        },
-                        {
-                          "name": "STOP",
-                          "value": 9
-                        }
-                      ]
+                      "name": "START",
+                      "value": 1
+                    },
+                    {
+                      "name": "STOP",
+                      "value": 9
                     }
                   ]
                 }
-                """, Files.readString(output.resolve("enums.json")));
+                """, Files.readString(output.resolve("enums/EventType.json")));
+        assertEquals("""
+                {
+                  "formatVersion": 2,
+                  "schemaVersion": "1.26.71",
+                  "protocol": 2259,
+                  "packets": [
+                    {
+                      "name": "EventPacket",
+                      "id": 27,
+                      "path": "packets/EventPacket.json"
+                    }
+                  ],
+                  "structs": [
+                    {
+                      "name": "EventPayload",
+                      "path": "structs/EventPayload.json"
+                    }
+                  ],
+                  "enums": [
+                    {
+                      "name": "EventType",
+                      "path": "enums/EventType.json"
+                    }
+                  ],
+                  "verification": "verification.json"
+                }
+                """, Files.readString(output.resolve("index.json")));
+        assertFalse(Files.exists(output.resolve("packets.json")));
+        assertFalse(Files.exists(output.resolve("structs.json")));
+        assertFalse(Files.exists(output.resolve("enums.json")));
         assertTrue(Files.readString(output.resolve("verification.json")).contains("\"status\": \"matched\""));
         byte[] first = Files.readAllBytes(packets);
         assertEquals(0, run(true, "2259"), stderr.toString());
@@ -148,8 +170,8 @@ class ProtocolExtractionTest {
                 """);
         assertEquals(0, Main.run(new String[] {"protocol", "--schemas=" + schemas, "--output=" + output},
                 new PrintStream(stdout), new PrintStream(stderr)));
-        var models = JsonParser.parseString(Files.readString(output.resolve("structs.json"))).getAsJsonObject();
-        var fields = models.getAsJsonArray("structs").get(0).getAsJsonObject().getAsJsonArray("fields");
+        var model = JsonParser.parseString(Files.readString(output.resolve("structs/Collections.json"))).getAsJsonObject();
+        var fields = model.getAsJsonArray("fields");
         assertEquals(JsonParser.parseString("""
                 [
                   {"name":"Entries","type":"array","items":{"type":"uint16"},"length":2,
@@ -178,7 +200,36 @@ class ProtocolExtractionTest {
         assertTrue(report.contains("\"path\": \"fieldOrder\""));
         assertTrue(report.contains("\"path\": \"fields.Tick.type\""));
         assertTrue(report.contains("\"path\": \"values.STOP\""));
-        assertTrue(Files.readString(output.resolve("packets.json")).contains("\"id\": 27"));
+        assertTrue(Files.readString(output.resolve("packets/EventPacket.json")).contains("\"id\": 27"));
+    }
+
+    @Test
+    void replacesOldGeneratedDocsAndRemovesStaleFiles() throws IOException {
+        write(output, "index.json", """
+                {"formatVersion":1,"schemaVersion":"1.26.70","protocol":2259,"packets":"packets.json"}
+                """);
+        write(output, "packets.json", "{}");
+        assertEquals(0, run(true, "2259"));
+        assertFalse(Files.exists(output.resolve("packets.json")));
+
+        schema("Temporary", """
+                "type":"object"
+                """);
+        String[] args = {"protocol", "--schemas=" + schemas, "--output=" + output};
+        assertEquals(0, Main.run(args, new PrintStream(stdout), new PrintStream(stderr)));
+        assertFalse(Files.exists(output.resolve("verification.json")));
+        assertTrue(Files.isRegularFile(output.resolve("structs/Temporary.json")));
+        Files.delete(schemas.resolve("Temporary.json"));
+        assertEquals(0, Main.run(args, new PrintStream(stdout), new PrintStream(stderr)));
+        assertFalse(Files.exists(output.resolve("structs/Temporary.json")));
+    }
+
+    @Test
+    void doesNotReplaceUnrelatedOutput() throws IOException {
+        write(output, "notes.txt", "keep");
+        assertEquals(2, run(true, "2259"));
+        assertEquals("keep", Files.readString(output.resolve("notes.txt")));
+        assertFalse(Files.exists(output.resolve("index.json")));
     }
 
     @Test

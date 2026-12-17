@@ -90,6 +90,12 @@ jobs:
           CHANNEL: ${{ matrix.channel }}
         run: ./gradlew :extractor:run --args="extract --output=generated --work=.work --channel=${CHANNEL} --version=${BDS_VERSION}"
 
+      - name: Build protocol documentation archive
+        if: steps.precheck.outputs.action != 'skip'
+        env:
+          CHANNEL: ${{ matrix.channel }}
+        run: ./.github/scripts/release-protocol.sh generated "${CHANNEL}"
+
       - name: Fetch previous release
         id: previous
         if: steps.precheck.outputs.action != 'skip'

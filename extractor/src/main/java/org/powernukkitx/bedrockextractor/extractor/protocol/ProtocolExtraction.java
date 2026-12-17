@@ -1,15 +1,11 @@
 package org.powernukkitx.bedrockextractor.extractor.protocol;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import org.powernukkitx.bedrockextractor.api.output.JsonWriter;
 
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -40,7 +36,6 @@ public final class ProtocolExtraction {
             throw invalid("Output cannot overlap a source directory");
         }
         ProtocolSchemas schemas = new ProtocolSchemas(schemasPath);
-        Map<String, JsonObject> documents = new LinkedHashMap<>();
         JsonObject report = null;
         if (runtimePath != null) {
             String build = required(options, "--runtime-build");
@@ -54,36 +49,7 @@ public final class ProtocolExtraction {
             report = new ProtocolCheck().run(schemas, runtimePath, build);
         }
 
-        JsonObject index = new JsonObject();
-        index.addProperty("formatVersion", 1);
-        index.addProperty("schemaVersion", schemas.version);
-        index.addProperty("protocol", schemas.protocol);
-        index.addProperty("packets", "packets.json");
-        index.addProperty("structs", "structs.json");
-        index.addProperty("enums", "enums.json");
-        if (report != null) {
-            index.addProperty("verification", "verification.json");
-        }
-        documents.put("index.json", index);
-        documents.put("packets.json", list("packets", schemas.packets.values().stream()
-                .sorted(Comparator.comparingInt(packet -> packet.get("id").getAsInt())).toList()));
-        documents.put("structs.json", list("structs", schemas.structs.values()));
-        documents.put("enums.json", list("enums", schemas.enums.values()));
-        if (report != null) {
-            documents.put("verification.json", report);
-        }
-
-        Files.createDirectories(output);
-        for (var entry : documents.entrySet()) {
-            Path destination = output.resolve(entry.getKey());
-            Path temporary = Files.createTempFile(output, "." + entry.getKey(), ".tmp");
-            try {
-                Files.write(temporary, JsonWriter.write(entry.getValue(), true));
-                Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
-            } finally {
-                Files.deleteIfExists(temporary);
-            }
-        }
+        ProtocolOutput.write(output, schemas, report);
         out.println("Wrote protocol " + schemas.protocol + " with " + schemas.packets.size() + " packets, "
                 + schemas.structs.size() + " types and " + schemas.enums.size() + " enums to " + output);
         if (report != null) {
@@ -95,14 +61,6 @@ public final class ProtocolExtraction {
             }
         }
         return 0;
-    }
-
-    private static JsonObject list(String key, Iterable<JsonObject> entries) {
-        JsonArray array = new JsonArray();
-        entries.forEach(array::add);
-        JsonObject document = new JsonObject();
-        document.add(key, array);
-        return document;
     }
 
     private static Path canonicalOutput(Path output) throws IOException {

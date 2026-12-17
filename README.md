@@ -12,7 +12,7 @@
 BedrockExtractor downloads the official dedicated server, runs it, joins it with a headless client and reads everything a server software needs. Block palette, items, recipes, creative inventory, biomes, tags and more, written as plain JSON and NBT files.
 
 ## Getting the data
-Every release on the [releases page](https://github.com/PowerNukkitX/BedrockExtractor/releases) holds the files for one game version, each as its own asset. Files from `gamedata/` keep their name, files from other folders get the folder as a prefix, like `mappings_biomes.json`. Releases are made automatically when a new server build comes out. Preview builds are published as pre-releases.
+Every release on the [releases page](https://github.com/PowerNukkitX/BedrockExtractor/releases) holds the files for one game version, each as its own asset. Files from `gamedata/` keep their name, files from other folders get the folder as a prefix, like `mappings_biomes.json`. Releases are made automatically when a new server build comes out. Preview builds are published as pre-releases. When a matching official protocol schema tag is available, the release also includes `protocol-docs.tar.gz`.
 
 `manifest.json` in each release lists every file with its SHA-256, the server build it came from and the protocol version.
 
@@ -41,11 +41,20 @@ Use the `protocol` command to turn the published [Bedrock protocol JSON schemas]
 
 | File | Contents |
 | --- | --- |
-| `index.json` | Model format version, schema version, protocol number and links to the data files |
-| `packets.json` | Packets sorted by numeric ID with their payload fields in wire order |
-| `structs.json` | Named structures, aliases and compound types |
-| `enums.json` | Enum names and their actual numeric values |
-| `verification.json` | Comparison results, present only when requested in `index.json` |
+| `index.json` | Model format version, schema version, protocol number and paths to individual definitions |
+| `packets/*.json` | One packet per file with fields in wire order. The index lists packets by numeric ID |
+| `enums/*.json` | One enum per file with its actual numeric values |
+| `structs/*.json` | One named structure, alias or compound type per file |
+| `verification.json` | Comparison results when a runtime dump is provided |
+
+Use a dedicated output folder. Rerunning extraction replaces the previous generated protocol docs.
+
+To build the release archive locally without publishing, run this after game data extraction has written `generated/manifest.json`.
+
+```sh
+./.github/scripts/release-protocol.sh generated stable
+tar -tzf generated/protocol-docs.tar.gz
+```
 
 Fields keep their names, wire type where known, optionality, descriptions, constraints and values. Arrays, maps and variants use nested models instead of raw JSON Schema keywords. References use the documented type name.
 

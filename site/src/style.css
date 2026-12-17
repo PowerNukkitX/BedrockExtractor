@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f8fa, #101519);
+  --panel: light-dark(white, #172026);
+  --ink: light-dark(#17242d, #eef6f8);
+  --muted: light-dark(#526474, #a6b8c5);
+  --line: light-dark(#dce3e8, #30404a);
+  --accent: light-dark(#006e60, #62dfc1);
+  --tint: light-dark(#e3f5ee, #17362f);
+  font: 16px/1.55 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+body { margin: 0; overflow-wrap: anywhere }
+main, nav { width: min(92%, 980px); margin: auto }
+main { padding: 4rem 0 }
+header { background: var(--panel); border-bottom: 1px solid var(--line) }
+nav, nav div, .brand, .counts, section a { display: flex; align-items: center; gap: 1.4rem }
+nav { padding: 1rem 0; flex-wrap: wrap }
+.brand { gap: .6rem; font-size: 1.15rem; font-weight: 750 }
+nav div a, .crumb { text-transform: capitalize; color: var(--muted) }
+a { color: var(--accent); text-decoration: none; font-weight: 550 }
+a:hover, [aria-current] { text-decoration: underline; text-underline-offset: .25em; color: var(--accent) }
+button, input, dialog, .counts a, table {
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+button { margin-left: auto; padding: .4rem .8rem; cursor: pointer }
+kbd, code { color: var(--accent); background: var(--tint); padding: .16em .4em; border-radius: .3rem }
+kbd { margin-left: 1.5rem }
+.label, th, dialog div { font: bold .8rem/1.5 monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--muted) }
+h1 { font-size: clamp(2rem, 5vw, 3.3rem); letter-spacing: -.045em; line-height: 1.12; margin: .3em 0 .65em }
+h2 { margin: 2rem 0 .7rem; letter-spacing: -.03em }
+.counts a { flex: 1; padding: 1.2rem; color: var(--muted) }
+strong { font-size: 1.6rem; margin-right: .25em; color: var(--ink) }
+span { float: right; color: var(--accent) }
+table { width: 100%; border-spacing: 0; overflow: hidden; text-align: left }
+th, td { padding: .8rem 1.1rem; vertical-align: top }
+td { border-top: 1px solid var(--line) }
+td:first-child code { white-space: nowrap }
+tr:hover, section a:focus, section a:hover, .counts a:hover, button:hover { background: var(--tint) }
+small { display: block; color: var(--muted); max-width: 48ch }
+aside { border-left: 3px solid var(--accent); padding: .8rem 1rem; background: var(--tint) }
+ol { padding-left: 1.4rem }
+dialog { width: min(85%, 36rem); padding: 0; max-height: 72vh }
+dialog::backdrop { background: #08182199 }
+input { width: 100%; padding: 1rem; position: sticky; top: 0 }
+section a, dialog div { padding: .65rem 1rem; justify-content: space-between }
+@media (max-width: 650px) {
+  nav div { order: 3; width: 100%; justify-content: space-around; flex-wrap: wrap; gap: .5rem }
+  nav, .counts { gap: .6rem }
+  main { padding-top: 2rem }
+  .counts a { padding: .6rem; text-align: center }
+  strong { display: block; margin: 0 }
+  span, kbd { display: none }
+  th, td { padding: .65rem .45rem; font-size: .85rem }
+}

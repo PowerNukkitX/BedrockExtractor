@@ -66,6 +66,37 @@ For an independent comparison, pass the [runtime reflection dump](https://github
 
 The comparison reports packet IDs, field order and optionality, directly comparable field types and enum values. Changes in naming or representation can appear as differences and do not on their own prove a change on the wire. The report shows uncovered definitions separately. Complex wire behavior is not certified by this comparison. A protocol number mismatch stops generation. Add `--strict` to get a failing exit code when the comparison finds differences. The JSON remains available for inspection.
 
+### Protocol website
+
+After generating the protocol files above, run the following from the repository root with Node.js 24 and npm.
+
+```sh
+export PROTOCOL_DIR="$PWD/generated/protocol"
+cd site
+npm ci
+npm run dev
+```
+
+Open [the local reference](http://localhost:4321/BedrockExtractor/). Press `/` to search by name or packet ID. The theme follows your system settings.
+
+Set `SITE_BASE` to override the default path of `/BedrockExtractor/`. Run `npm run build` in the same shell to generate `site/dist/`, then `npm run preview` to inspect it.
+
+To include changelogs, run these commands from the repository root. The versions directory takes precedence over `PROTOCOL_DIR`. Each tag has its own folder with an `index.json` file and the definition folders.
+
+```sh
+export PROTOCOL_VERSIONS_DIR="$PWD/generated/versions"
+bash .github/scripts/protocol-versions.sh --from v1.26.40-preview.30
+cd site
+npm ci
+npm run dev
+```
+
+Pass individual tags instead of `--from` to generate a selection. The script reuses existing outputs and warns when extraction fails. Remove a tag folder to regenerate it.
+
+The reference shows the latest stable release or the latest preview when only previews are available. The changelog compares consecutive stable releases, consecutive previews and consecutive protocol numbers. Each protocol number uses its latest tag. Comparisons cover definition structure and exclude documentation text. Links open definitions in the current reference.
+
+Select GitHub Actions as the Pages source. Stable releases publish the reference automatically. The Protocol documentation workflow starts at `v1.26.40-preview.30` by default. Set the repository variable `PROTOCOL_START_TAG` or the manual workflow input `start_tag` to choose a different starting point.
+
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md). Questions and bug reports go to the [issue tracker](https://github.com/PowerNukkitX/BedrockExtractor/issues).
 

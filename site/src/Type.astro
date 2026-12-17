@@ -1,0 +1,11 @@
+---
+import { definitions, base, display } from './protocol';
+const { node } = Astro.props;
+const target = definitions.get(node.type);
+---
+{target ? <a href={base + target.slug + '/'}>{display(node.type)}</a> : display(node.type ?? '')}
+{node.enum && <> (<Astro.self node={{ type: node.enum }} />)</>}
+{node.items && <>&lt;<Astro.self node={node.items} />&gt;{node.length != null && `[${node.length}]`}</>}
+{node.keys && <>&lt;<Astro.self node={node.keys} />, <Astro.self node={node.values} />&gt;</>}
+{node.variants && <ol start="0">{node.variants.map(variant => <li><Astro.self node={variant} /></li>)}</ol>}
+{node.tagType && <>Tag <Astro.self node={{ type: node.tagType }} /></>}

@@ -1,0 +1,61 @@
+---
+import Layout from '../Layout.astro';
+import Type from '../Type.astro';
+import { base, categories, entries, hex, index, display, releaseTag } from '../protocol';
+
+export function getStaticPaths() {
+  return [undefined, ...categories, ...entries.map(entry => entry.slug)].map(slug => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const entry = entries.find(item => item.slug === slug);
+const model = entry?.model;
+const category = entry?.category ?? slug ?? 'packets';
+const title = model ? display(model.name) : (slug ? category[0].toUpperCase() + category.slice(1) : 'PowerNukkitX protocol docs');
+const packets = category === 'packets';
+const values = category === 'enums' && model?.values;
+---
+<Layout title={title} category={slug && category}>
+  {entry ? <a class="crumb" href={base + category + '/'}>← {category}</a> :
+    <div class="label">{releaseTag && releaseTag + ' · '}Protocol {index.protocol} · Schema {index.schemaVersion}</div>}
+  <h1>{title}</h1>
+  {model && model.name !== title && <small>{model.name}</small>}
+  {!slug && <div class="counts">
+    {categories.map(key => <a href={base + key + '/'}><strong>{index[key].length}</strong> {key}<span>↗</span></a>)}
+  </div>}
+  {!model ? <>
+    {!slug && <h2>Packets</h2>}
+    <table>
+      <thead><tr>{packets && <th>ID</th>}<th>Name</th><th>{packets ? 'Fields' : 'Used by'}</th></tr></thead>
+      <tbody>{entries.filter(item => item.category === category).map(item => <tr>
+        {packets && <td><code>{hex(item.id)}</code></td>}
+        <td><a href={base + item.slug + '/'}>{display(item.name)}</a></td>
+        <td>{packets ? item.model.fields.length : item.users.size}</td>
+      </tr>)}</tbody>
+    </table>
+  </> : <>
+    {packets && <p>ID <code>{hex(model.id)}</code> ({model.id})</p>}
+    {model.description && <p>{model.description}</p>}
+    {model.notes && <aside>{model.notes}</aside>}
+    {model.payload && <p>Payload <Type node={{ type: model.payload }} /></p>}
+    {model.type && <p>Type <Type node={model} /></p>}
+    {model.fields && <><h2>Fields in wire order</h2>
+      {model.fields.length ? <table>
+        <thead><tr><th>Field</th><th>Type</th><th>Presence</th></tr></thead>
+        <tbody>{model.fields.map(field => <tr>
+          <td>{field.name}{field.description && <small>{field.description}</small>}</td>
+          <td><Type node={field} /></td>
+          <td>{field.optional ? 'Optional' : 'Required'}</td>
+        </tr>)}</tbody>
+      </table> : <p>No fields.</p>}
+    </>}
+    {values && <table>
+      <thead><tr><th>Value</th><th>Name</th></tr></thead>
+      <tbody>{values.map(value => <tr><td><code>{value.value}</code></td>
+        <td>{value.name}<small>{model.valueDescriptions?.[value.name]}</small></td></tr>)}</tbody>
+    </table>}
+    {entry.users.size > 0 && <><h2>Used by</h2>
+      <ul>{Array.from(entry.users, user => <li><a href={base + user.slug + '/'}>{display(user.name)}</a></li>)}</ul>
+    </>}
+  </>}
+</Layout>

@@ -1,0 +1,90 @@
+---
+import { base, categories, versions } from './protocol';
+import './style.css';
+const links = versions.length > 1 ? [...categories, 'changelog'] : categories;
+const { title, category } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>{category ? title + ' · PowerNukkitX protocol docs' : title}</title>
+  <link rel="icon" href={base + 'powernukkitx.png'} />
+</head>
+<body>
+  <header><nav>
+    <a class="brand" href={base}>
+      <img width="32" height="32" src={base + 'powernukkitx.png'} alt="" />PowerNukkitX
+    </a>
+    <div>{links.map(key => <a aria-current={category === key ? 'page' : undefined} href={base + key + '/'}>{key}</a>)}</div>
+    <button>Search <kbd>/</kbd></button>
+  </nav></header>
+  <main><slot /></main>
+  <dialog data-base={base} aria-label="Search protocol">
+    <input type="search" autofocus aria-label="Search definitions" placeholder="Name or packet ID" />
+    <div role="status"></div>
+    <section></section>
+  </dialog>
+</body>
+</html>
+<script>
+  const dialog = document.querySelector('dialog')!;
+  const input = dialog.querySelector('input')!;
+  const results = dialog.querySelector('section')!;
+  const status = dialog.querySelector('div')!;
+  const base = dialog.dataset.base!;
+  let entries: string[][] = [];
+
+  function filter() {
+    const query = input.value.trim().toLowerCase();
+    const matches = entries.filter(([name, , id]) =>
+      name.toLowerCase().includes(query) || (id && (id.toLowerCase() === query || String(Number(id)) === query)));
+    status.textContent = matches.length ? `Showing ${Math.min(40, matches.length)} of ${matches.length}` : 'No matches';
+    results.replaceChildren(...matches.slice(0, 40).map(([name, slug, id]) => {
+      const link = document.createElement('a');
+      link.href = base + slug + '/';
+      link.textContent = name;
+      const label = document.createElement('code');
+      label.textContent = id || slug.split('/')[0];
+      link.append(label);
+      return link;
+    }));
+  }
+
+  async function openSearch() {
+    dialog.showModal();
+    input.select();
+    if (!entries.length) {
+      status.textContent = 'Loading…';
+      try {
+        const response = await fetch(base + 'search.json');
+        if (!response.ok) throw new Error();
+        entries = await response.json();
+      } catch {
+        status.textContent = 'Search unavailable. Reopen to retry.';
+        return;
+      }
+    }
+    filter();
+  }
+
+  document.querySelector('button')!.onclick = openSearch;
+  document.addEventListener('keydown', event => {
+    if (!dialog.open && event.key === '/' && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      openSearch();
+    }
+  });
+  input.oninput = filter;
+  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+  dialog.onkeydown = event => {
+    const links = [...results.querySelectorAll('a')];
+    const i = links.findIndex(link => link === document.activeElement);
+    if (event.key === 'Enter' && i === -1) links[0]?.click();
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      (links[i + (event.key === 'ArrowDown' ? 1 : -1)] ?? input).focus();
+    }
+  };
+</script>

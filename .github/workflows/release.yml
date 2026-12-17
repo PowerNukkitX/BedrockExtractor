@@ -158,7 +158,11 @@ jobs:
             notes="$(printf 'BDS version: %s\nProtocol: %s\n' "${BDS_VERSION}" "${protocol}")"
             gh release create "${RELEASE_TAG}" --title "${RELEASE_TAG}" --notes "${notes}" "${release_flags[@]}" "${assets[@]}"
           elif [ "${ACTION}" = "update" ]; then
-            notes="$(printf 'BDS version: %s (hotfix build)\nProtocol: %s\n' "${BDS_VERSION}" "${protocol}")"
+            build_kind="hotfix build"
+            if [ "${CHANNEL}" = "preview" ]; then
+              build_kind="newer preview build"
+            fi
+            notes="$(printf 'BDS version: %s (%s)\nProtocol: %s\n' "${BDS_VERSION}" "${build_kind}" "${protocol}")"
             # drop assets the new build no longer has so the release mirrors the manifest
             for stale in $(gh release view "${RELEASE_TAG}" --json assets --jq '.assets[].name'); do
               if [ ! -f "assets/${stale}" ]; then

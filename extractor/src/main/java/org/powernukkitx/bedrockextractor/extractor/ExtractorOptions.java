@@ -1,6 +1,7 @@
 package org.powernukkitx.bedrockextractor.extractor;
 
 import org.powernukkitx.bedrockextractor.extractor.bds.Channel;
+import org.powernukkitx.bedrockextractor.extractor.protocol.ProtocolExtraction;
 
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
@@ -27,7 +28,8 @@ public record ExtractorOptions(
     private static final String USAGE = """
             Usage:
               resolve [--channel=stable|preview] [--version=<version>]
-              extract [--output=<dir>] [--work=<dir>] [--channel=stable|preview] [--version=<version>] [--only=<path,path>] [--keep-server]""";
+              extract [--output=<dir>] [--work=<dir>] [--channel=stable|preview] [--version=<version>] [--only=<path,path>] [--keep-server]
+            """ + ProtocolExtraction.USAGE;
 
     public ExtractorOptions {
         version = version == null ? Optional.empty() : version;

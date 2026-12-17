@@ -1,8 +1,20 @@
-import { BlockPermutation, BlockStates, BlockTypes, ItemStack, ItemTypes, system, world } from "@minecraft/server";
+import {
+    BlockPermutation,
+    BlockStates,
+    BlockTypes,
+    EffectTypes,
+    EnchantmentTypes,
+    ItemStack,
+    ItemTypes,
+    system,
+    world
+} from "@minecraft/server";
 import { http, HttpHeader, HttpRequest, HttpRequestMethod } from "@minecraft/server-net";
 import { DUMP_URL, ERROR_URL } from "./endpoint.js";
 
 const MAX_INT_STATE = 64;
+const COLOR_AREA = { x: 0, y: -64, z: 0 };
+const COLOR_ROW = 16;
 
 function compareStrings(a, b) {
     return a < b ? -1 : a > b ? 1 : 0;
@@ -51,6 +63,78 @@ function dropAliases(id, base, states) {
             delete states[name];
         }
     }
+}
+
+function sameColor(a, b) {
+    return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
+}
+
+// each state gets a fresh spot two blocks apart, swapping block entities in place crashes the server
+function colorSpot(index) {
+    return {
+        x: COLOR_AREA.x + (index % COLOR_ROW) * 2,
+        y: COLOR_AREA.y + Math.floor(index / (COLOR_ROW * COLOR_ROW)) * 2,
+        z: COLOR_AREA.z + (Math.floor(index / COLOR_ROW) % COLOR_ROW) * 2
+    };
+}
+
+async function loadColorArea(dimension) {
+    const { x, y, z } = COLOR_AREA;
+    const far = { x: x + COLOR_ROW * 2 - 1, y, z: z + COLOR_ROW * 2 - 1 };
+    dimension.runCommand(`tickingarea add ${x} ${y} ${z} ${far.x} ${far.y} ${far.z} extractor_colors`);
+    for (;;) {
+        try {
+            if (dimension.getBlock(COLOR_AREA) && dimension.getBlock(far)) {
+                return;
+            }
+        } catch {
+        }
+        await system.waitTicks(1);
+    }
+}
+
+// map colors only come from a placed block, so every state gets placed.
+// a block whose states all share one color is sent as a single entry
+async function collectColors(blocks) {
+    const colors = {};
+    const dimension = world.getDimension("overworld");
+    await loadColorArea(dimension);
+    let index = 0;
+    for (const id of Object.keys(blocks)) {
+        const states = blocks[id];
+        let combos = [{}];
+        for (const name of Object.keys(states)) {
+            const next = [];
+            for (const combo of combos) {
+                for (const value of states[name]) {
+                    next.push({ ...combo, [name]: value });
+                }
+            }
+            combos = next;
+        }
+        const entries = [];
+        for (const combo of combos) {
+            try {
+                const block = dimension.getBlock(colorSpot(index++));
+                block.setPermutation(BlockPermutation.resolve(id, combo));
+                const color = block.getMapColor();
+                entries.push([combo, [color.red, color.green, color.blue, color.alpha].map((c) => Math.round(c * 255))]);
+            } catch {
+            }
+        }
+        const uniform = entries.length === combos.length && entries.every((entry) => sameColor(entry[1], entries[0][1]));
+        colors[id] = {
+            defaults: BlockPermutation.resolve(id).getAllStates(),
+            entries: uniform && entries.length > 0 ? [[{}, entries[0][1]]] : entries
+        };
+        await system.waitTicks(1);
+    }
+    return colors;
+}
+
+async function send(dump) {
+    dump.blockColors = await collectColors(dump.blocks);
+    await post(DUMP_URL, "application/json", JSON.stringify(dump));
 }
 
 function* collectAndSend() {
@@ -116,8 +200,13 @@ function* collectAndSend() {
             yield;
         }
 
-        const body = JSON.stringify({ blocks, blockTags, itemTags });
-        post(DUMP_URL, "application/json", body).catch(reportError);
+        const enchantments = {};
+        for (const type of EnchantmentTypes.getAll().sort((a, b) => compareStrings(a.id, b.id))) {
+            enchantments[type.id] = type.maxLevel;
+        }
+        const effects = EffectTypes.getAll().map((type) => type.getName()).sort(compareStrings);
+
+        send({ blocks, blockTags, itemTags, enchantments, effects }).catch(reportError);
     } catch (error) {
         reportError(error);
     }

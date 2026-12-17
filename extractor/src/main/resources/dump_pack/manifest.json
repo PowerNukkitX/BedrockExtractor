@@ -2,7 +2,7 @@
   "format_version": 2,
   "header": {
     "name": "extractor_dump",
-    "description": "Dumps block state values, block tags and item tags over HTTP",
+    "description": "Dumps block states, tags, map colors, enchantments and effects over HTTP",
     "uuid": "6f1d2c4e-8a3b-4c5d-9e7f-1a2b3c4d5e6f",
     "version": [1, 0, 0],
     "min_engine_version": [1, 21, 0]

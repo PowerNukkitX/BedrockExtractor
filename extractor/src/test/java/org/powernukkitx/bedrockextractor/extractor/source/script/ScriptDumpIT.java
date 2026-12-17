@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @since 16/12/26
  */
 @Tag("live")
-@Timeout(300)
+@Timeout(420)
 class ScriptDumpIT {
     private static final Path FIXTURE = Path.of("src/test/resources/script/dump.json");
 
@@ -43,7 +43,7 @@ class ScriptDumpIT {
         Path server = temp.resolve("srv");
         copyTree(Path.of(configured), server);
 
-        ScriptDump dump = ScriptDumpRunner.run(server, "extractor", Duration.ofMinutes(3));
+        ScriptDump dump = ScriptDumpRunner.run(server, "extractor", Duration.ofMinutes(5));
 
         Map<String, Map<String, List<Object>>> blocks = dump.blockStateValues();
         assertTrue(blocks.size() > 1500, "only " + blocks.size() + " blocks");
@@ -57,13 +57,38 @@ class ScriptDumpIT {
         assertEquals(List.of("south", "west", "north", "east"),
                 blocks.get("minecraft:deprecated_anvil").get("minecraft:cardinal_direction"));
 
+        assertEquals(4, dump.enchantments().get("protection"));
+        assertTrue(dump.effects().contains("minecraft:speed"));
+        assertEquals(new ScriptDump.Color(112, 112, 112, 255), dump.blockColors().get("minecraft:stone").colorOf(Map.of()));
+        for (String block : blocks.keySet()) {
+            assertTrue(dump.blockColors().containsKey(block), "no colors for " + block);
+        }
+
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("blocks", blocks);
         root.put("blockTags", dump.blockTags());
         root.put("itemTags", dump.itemTags());
+        root.put("enchantments", dump.enchantments());
+        root.put("effects", dump.effects());
+        root.put("blockColors", colorsJson(dump.blockColors()));
         String json = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root) + "\n";
         assertEquals(dump, ScriptDump.fromJson(json));
         Files.writeString(FIXTURE, json, StandardCharsets.UTF_8);
+    }
+
+    private static Map<String, Object> colorsJson(Map<String, ScriptDump.BlockColors> colors) {
+        Map<String, Object> json = new LinkedHashMap<>();
+        colors.forEach((block, blockColors) -> {
+            List<Object> entries = blockColors.entries().stream()
+                    .map(entry -> (Object) List.of(entry.getKey(), List.of(
+                            entry.getValue().red(), entry.getValue().green(), entry.getValue().blue(), entry.getValue().alpha())))
+                    .toList();
+            Map<String, Object> blockJson = new LinkedHashMap<>();
+            blockJson.put("defaults", blockColors.defaults());
+            blockJson.put("entries", entries);
+            json.put(block, blockJson);
+        });
+        return json;
     }
 
     private static List<Object> range(int size) {

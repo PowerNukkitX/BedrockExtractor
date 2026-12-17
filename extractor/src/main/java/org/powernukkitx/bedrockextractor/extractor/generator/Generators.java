@@ -2,7 +2,9 @@ package org.powernukkitx.bedrockextractor.extractor.generator;
 
 import org.powernukkitx.bedrockextractor.extractor.generator.biome.BiomeMappingGenerator;
 import org.powernukkitx.bedrockextractor.extractor.generator.biome.BiomesGenerator;
+import org.powernukkitx.bedrockextractor.extractor.generator.block.BlockColorGenerator;
 import org.powernukkitx.bedrockextractor.extractor.generator.block.BlockPaletteGenerator;
+import org.powernukkitx.bedrockextractor.extractor.generator.misc.CommandsGenerator;
 import org.powernukkitx.bedrockextractor.extractor.generator.misc.DisconnectionErrorMessagingGenerator;
 import org.powernukkitx.bedrockextractor.extractor.generator.misc.LevelSoundIdMapGenerator;
 import org.powernukkitx.bedrockextractor.extractor.generator.network.BiomeDefinitionsGenerator;
@@ -15,6 +17,8 @@ import org.powernukkitx.bedrockextractor.extractor.generator.network.JigsawStruc
 import org.powernukkitx.bedrockextractor.extractor.generator.network.RecipesGenerator;
 import org.powernukkitx.bedrockextractor.extractor.generator.network.TrimDataGenerator;
 import org.powernukkitx.bedrockextractor.extractor.generator.network.VoxelShapesGenerator;
+import org.powernukkitx.bedrockextractor.extractor.generator.script.EffectsGenerator;
+import org.powernukkitx.bedrockextractor.extractor.generator.script.EnchantmentsGenerator;
 import org.powernukkitx.bedrockextractor.extractor.generator.tag.TagsGenerator;
 
 import java.util.List;
@@ -33,11 +37,15 @@ public final class Generators {
         return List.of(
                 new BiomeDefinitionsGenerator(),
                 new BiomesGenerator(),
+                new BlockColorGenerator(),
                 new BlockDefinitionsGenerator(),
                 new BlockPaletteGenerator(),
                 TagsGenerator.blocks(),
+                new CommandsGenerator(),
                 new CreativeItemsGenerator(),
                 new DisconnectionErrorMessagingGenerator(),
+                new EffectsGenerator(),
+                new EnchantmentsGenerator(),
                 new EntityIdentifiersGenerator(),
                 new ItemComponentsGenerator(),
                 new ItemPaletteGenerator(),

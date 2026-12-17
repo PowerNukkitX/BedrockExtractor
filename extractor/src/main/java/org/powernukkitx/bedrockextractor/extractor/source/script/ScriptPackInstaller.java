@@ -14,7 +14,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Installs the dump behavior pack into a BDS directory and enables it for a level.
@@ -27,6 +31,9 @@ public final class ScriptPackInstaller {
 
     private static final String PACK_DIR = "extractor_dump";
     private static final String SERVER_NET_MODULE = "@minecraft/server-net";
+    private static final String SERVER_MODULE = "@minecraft/server";
+    static final String SCRIPT_DOCS = "docs/script_modules/@minecraft";
+    private static final Pattern BETA_DOC = Pattern.compile("server_(\\d+)\\.(\\d+)\\.(\\d+)-beta\\.json");
     private static final Gson PRETTY_GSON = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
 
     private ScriptPackInstaller() {
@@ -38,6 +45,7 @@ public final class ScriptPackInstaller {
         Files.createDirectories(scriptsDir);
 
         copyResource("dump_pack/manifest.json", packDir.resolve("manifest.json"));
+        pinServerModule(packDir.resolve("manifest.json"), betaServerVersion(serverDir.resolve(SCRIPT_DOCS)));
         copyResource("dump_pack/scripts/main.js", scriptsDir.resolve("main.js"));
         String endpointJs = "export const DUMP_URL = \"" + dumpUrl + "\";\n"
                 + "export const ERROR_URL = \"" + errorUrl + "\";\n";
@@ -50,6 +58,46 @@ public final class ScriptPackInstaller {
 
         allowServerNet(serverDir.resolve("config").resolve("default").resolve("permissions.json"));
         BdsProperties.apply(serverDir.resolve("server.properties"), Map.of("level-name", levelName));
+    }
+
+    // block map colors only exist in the beta module, and its version moves with every release
+    static String betaServerVersion(Path scriptDocs) throws IOException {
+        if (!Files.isDirectory(scriptDocs)) {
+            throw new IOException("Missing script module docs in " + scriptDocs);
+        }
+        int[] best = null;
+        try (Stream<Path> files = Files.list(scriptDocs)) {
+            for (Path file : (Iterable<Path>) files::iterator) {
+                Matcher matcher = BETA_DOC.matcher(file.getFileName().toString());
+                if (!matcher.matches()) {
+                    continue;
+                }
+                int[] version = {Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)), Integer.parseInt(matcher.group(3))};
+                if (best == null || Arrays.compare(version, best) > 0) {
+                    best = version;
+                }
+            }
+        }
+        if (best == null) {
+            throw new IOException("No beta " + SERVER_MODULE + " module in " + scriptDocs);
+        }
+        return best[0] + "." + best[1] + "." + best[2] + "-beta";
+    }
+
+    private static void pinServerModule(Path manifestFile, String version) throws IOException {
+        JsonObject manifest = JsonParser.parseString(Files.readString(manifestFile, StandardCharsets.UTF_8)).getAsJsonObject();
+        boolean found = false;
+        for (JsonElement dependency : manifest.getAsJsonArray("dependencies")) {
+            JsonObject object = dependency.getAsJsonObject();
+            if (object.has("module_name") && SERVER_MODULE.equals(object.get("module_name").getAsString())) {
+                object.addProperty("version", version);
+                found = true;
+            }
+        }
+        if (!found) {
+            throw new IOException("No " + SERVER_MODULE + " dependency in " + manifestFile);
+        }
+        Files.writeString(manifestFile, PRETTY_GSON.toJson(manifest) + "\n", StandardCharsets.UTF_8);
     }
 
     private static void copyResource(String resourcePath, Path target) throws IOException {

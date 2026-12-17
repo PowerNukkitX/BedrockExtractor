@@ -1,8 +1,10 @@
 package org.powernukkitx.bedrockextractor.extractor.source.script;
 
 import org.powernukkitx.bedrockextractor.extractor.bds.BdsProcess;
+import org.powernukkitx.bedrockextractor.extractor.source.docs.runner.DocumentationRunner;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -23,6 +25,10 @@ public final class ScriptDumpRunner {
     public static ScriptDump run(Path serverDir, String levelName, Duration timeout) throws IOException, InterruptedException {
         long deadline = System.nanoTime() + timeout.toNanos();
         try (DumpEndpoint endpoint = DumpEndpoint.start(0)) {
+            // the pack picks its beta module version from the script docs
+            if (!Files.isDirectory(serverDir.resolve(ScriptPackInstaller.SCRIPT_DOCS))) {
+                DocumentationRunner.generate(serverDir, remaining(deadline, timeout));
+            }
             ScriptPackInstaller.install(serverDir, levelName, endpoint.dumpUrl(), endpoint.errorUrl());
             // level.dat only exists after BDS creates the world on first boot
             try (BdsProcess first = BdsProcess.start(serverDir, List.of())) {

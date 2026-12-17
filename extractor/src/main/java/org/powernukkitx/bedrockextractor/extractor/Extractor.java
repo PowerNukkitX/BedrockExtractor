@@ -56,7 +56,7 @@ public final class Extractor {
     private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration DOCS_TIMEOUT = Duration.ofMinutes(2);
     private static final Duration START_TIMEOUT = Duration.ofMinutes(2);
-    private static final Duration SCRIPT_TIMEOUT = Duration.ofMinutes(2);
+    private static final Duration SCRIPT_TIMEOUT = Duration.ofMinutes(5);
     private static final Duration JOIN_TIMEOUT = Duration.ofMinutes(1);
 
     private Extractor() {

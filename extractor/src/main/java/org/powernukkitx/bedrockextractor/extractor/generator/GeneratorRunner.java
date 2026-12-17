@@ -25,7 +25,6 @@ public final class GeneratorRunner {
     public static final List<String> SKIPPED = List.of(
             "gamedata/furnace_xp.json",
             "gamedata/creativeitems_edu.json",
-            "gamedata/block_color.json",
             "gamedata/tint_map.nbt",
             "gamedata/structures.nbt",
             "gamedata/legacy_block_data_map.json",

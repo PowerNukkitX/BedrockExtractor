@@ -57,7 +57,7 @@ jobs:
       - name: Generate definitions
         if: steps.cache.outputs.cache-hit != 'true'
         run: bash .github/scripts/protocol-versions.sh "${{ matrix.tag }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: schemas-${{ matrix.tag }}
           path: versions/
@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: schemas-*
           merge-multiple: true
